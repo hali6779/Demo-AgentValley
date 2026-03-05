@@ -1,0 +1,15 @@
+{
+  "name": "agent-chronicles-visualizer",
+  "version": "1.0.0",
+  "description": "Real-time RPG visualization of Claude agent sessions",
+  "scripts": {
+    "start": "bash start-visualizer.sh",
+    "backend": "cd backend && npm start",
+    "frontend": "cd frontend && npm run dev",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev": "concurrently \"npm run backend\" \"npm run frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

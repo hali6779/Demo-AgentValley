@@ -1,0 +1,17 @@
+{
+  "name": "agent-chronicles-frontend",
+  "version": "1.0.0",
+  "description": "RPG Visualizer - Phaser.js frontend",
+  "scripts": {
+    "dev": "vite --port 5173 --open",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "canvas": "^3.2.1",
+    "phaser": "^3.87.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

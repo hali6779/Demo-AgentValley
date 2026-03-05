@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Valley — Agents Pixel Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      color: #00ff88;
+      overflow: hidden;
+    }
+    #header {
+      width: 100%;
+      padding: 12px 24px;
+      background: rgba(0,0,0,0.92);
+      border-bottom: 3px solid #00ff88;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      z-index: 100;
+      box-shadow: 0 2px 28px rgba(0,255,136,0.25);
+    }
+    #header h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 14px;
+      letter-spacing: 3px;
+      color: #00ff88;
+      text-shadow: 0 0 16px #00ff88, 0 0 32px rgba(0,255,136,0.55), 0 0 48px rgba(0,255,136,0.2);
+    }
+    #status-bar {
+      margin-left: auto;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: #557766;
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+    #status-bar span { color: #00ff88; font-size: 12px; }
+    #game-container {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #log-panel {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 88px;
+      background: rgba(0,0,0,0.94);
+      border-top: 2px solid #224433;
+      border-top-color: #00ff88;
+      padding: 6px 18px;
+      overflow-y: auto;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      line-height: 1.85;
+      z-index: 100;
+    }
+    #log-panel::-webkit-scrollbar { width: 4px; }
+    #log-panel::-webkit-scrollbar-thumb { background: #00ff88; border-radius: 2px; }
+    .log-entry           { padding: 0; color: #446655; }
+    .log-entry.tool      { color: #44aaff; }
+    .log-entry.error     { color: #ff4444; text-shadow: 0 0 8px #ff0000; }
+    .log-entry.success   { color: #44ff88; }
+    .log-entry.spawn     { color: #ffaa44; }
+    .log-entry.msg       { color: #8899aa; }
+    /* Error flash overlay */
+    #error-flash {
+      position: fixed; inset: 0;
+      background: rgba(255,0,0,0);
+      pointer-events: none;
+      z-index: 999;
+      transition: background 0.05s;
+    }
+    #ws-status {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #f44;
+      transition: background 0.3s;
+    }
+    #ws-status.connected { background: #4f4; box-shadow: 0 0 6px #4f4; }
+    canvas { image-rendering: pixelated; }
+
+    /* ── Agent Info Panel ───────────────────────────────────────────── */
+    #agent-panel {
+      position: fixed;
+      width: 272px;
+      background: rgba(4, 8, 18, 0.97);
+      border: 2px solid #00ff88;
+      border-radius: 6px;
+      box-shadow: 0 0 28px rgba(0,255,136,0.25), 0 6px 40px rgba(0,0,0,0.85);
+      z-index: 500;
+      display: none;
+      overflow: hidden;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: #c8e8cc;
+    }
+    #ap-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,255,136,0.08);
+      border-bottom: 1px solid #1a3328;
+      padding: 8px 12px;
+      cursor: move;
+      user-select: none;
+    }
+    #ap-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      color: #00ff88;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+    #ap-close {
+      cursor: pointer;
+      color: #667;
+      font-size: 15px;
+      line-height: 1;
+      padding: 0 2px;
+      transition: color 0.15s;
+    }
+    #ap-close:hover { color: #ff4466; }
+    #ap-body { padding: 10px 12px 6px; }
+    .ap-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .ap-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .ap-dot.working  { background: #44aaff; box-shadow: 0 0 6px #44aaff; }
+    .ap-dot.thinking { background: #8888ff; box-shadow: 0 0 6px #8888ff; }
+    .ap-dot.error    { background: #ff4444; box-shadow: 0 0 6px #ff4444; }
+    .ap-dot.idle     { background: #334433; }
+    .ap-dot.success  { background: #44ff88; box-shadow: 0 0 6px #44ff88; }
+    .ap-state-text { font-size: 11px; color: #aabbaa; }
+    .ap-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 5px;
+      line-height: 1.55;
+      font-size: 10.5px;
+    }
+    .ap-lbl {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6.5px;
+      color: #3a5545;
+      min-width: 58px;
+      padding-top: 2px;
+      text-transform: uppercase;
+    }
+    .ap-val {
+      color: #aaccbb;
+      flex: 1;
+      word-break: break-all;
+    }
+    .ap-val.hi { color: #00ff88; }
+    .ap-val.dim { color: #4a6a5a; font-style: italic; }
+    #ap-footer {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      border-top: 1px solid #1a3328;
+    }
+    .ap-btn {
+      flex: 1;
+      padding: 5px 4px;
+      background: rgba(0,255,136,0.06);
+      border: 1px solid #1a3328;
+      border-radius: 3px;
+      color: #00cc66;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .ap-btn:hover {
+      background: rgba(0,255,136,0.18);
+      border-color: #00ff88;
+      color: #00ff88;
+    }
+    .ap-btn:active { background: rgba(0,255,136,0.3); }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <div id="ws-status"></div>
+    <h1>⚔ Agent Valley — Agents Pixel Visualizer</h1>
+    <div id="status-bar">
+      <div>Agents: <span id="agent-count">0</span></div>
+      <div>Events: <span id="event-count">0</span></div>
+      <div>WS: <span id="ws-text">connecting...</span></div>
+    </div>
+  </div>
+  <div id="game-container"></div>
+  <div id="log-panel"></div>
+  <div id="error-flash"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

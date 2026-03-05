@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Stardew Tile Viewer</title>
+<style>
+  body { background: #1a1a2e; color: #ccc; font-family: monospace; margin: 0; }
+  #controls { padding: 10px; background: #000; position: sticky; top: 0; z-index: 10; display: flex; gap: 16px; align-items: center; }
+  input[type=range] { width: 200px; }
+  #grid { display: flex; flex-wrap: wrap; padding: 10px; gap: 2px; }
+  .tile { position: relative; cursor: pointer; border: 1px solid #333; flex-shrink: 0; }
+  .tile:hover { border-color: #0f0; z-index: 5; }
+  .tile.selected { border-color: #ff0; }
+  .tile canvas { display: block; image-rendering: pixelated; }
+  .tile-num { position: absolute; bottom: 0; left: 0; background: rgba(0,0,0,0.7);
+              font-size: 8px; color: #aaa; padding: 1px 2px; pointer-events: none; }
+  #info { padding: 10px; background: #0a0a1a; font-size: 13px; min-height: 40px; }
+  #selected-list { padding: 10px; }
+  .sel-chip { display: inline-block; background: #223; border: 1px solid #448; padding: 2px 6px; margin: 2px; border-radius: 3px; font-size: 11px; cursor: pointer; }
+  .sel-chip:hover { background: #422; border-color: #844; }
+</style>
+</head>
+<body>
+<div id="controls">
+  <span>Scale:</span>
+  <input type="range" id="scaleSlider" min="1" max="8" value="4">
+  <span id="scaleVal">4x</span>
+  <span style="margin-left:20px">Tileset: spring_outdoorsTileSheet (25×79, 16px tiles)</span>
+  <button onclick="copySelected()" style="margin-left:auto;padding:4px 10px">Copy Selected Indices</button>
+</div>
+<div id="info">Click a tile to select it. Hover to preview index.</div>
+<div id="selected-list"></div>
+<div id="grid"></div>
+
+<script>
+const COLS = 25, TILE = 16;
+let scale = 4;
+const selected = new Map(); // index → label
+let img = null;
+
+const slider = document.getElementById('scaleSlider');
+slider.oninput = () => {
+  scale = +slider.value;
+  document.getElementById('scaleVal').textContent = scale + 'x';
+  render();
+};
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  if (!img) return;
+  const rows = Math.floor(img.height / TILE);
+  const total = COLS * rows;
+
+  for (let i = 0; i < total; i++) {
+    const tc = i % COLS, tr = Math.floor(i / COLS);
+    const wrap = document.createElement('div');
+    wrap.className = 'tile' + (selected.has(i) ? ' selected' : '');
+    wrap.title = `Tile #${i} (col ${tc}, row ${tr})`;
+
+    const c = document.createElement('canvas');
+    c.width = TILE * scale; c.height = TILE * scale;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, tc*TILE, tr*TILE, TILE, TILE, 0, 0, TILE*scale, TILE*scale);
+    wrap.appendChild(c);
+
+    const num = document.createElement('div');
+    num.className = 'tile-num';
+    num.textContent = i;
+    wrap.appendChild(num);
+
+    wrap.onmouseenter = () => {
+      document.getElementById('info').textContent =
+        `Tile #${i} | col=${tc} row=${tr} | T.??? = ${i}`;
+    };
+    wrap.onclick = (e) => {
+      const label = prompt(`Label tile #${i} (e.g. GRASS, PATH, WATER):`, selected.get(i) || '');
+      if (label === null) return;
+      if (label === '') { selected.delete(i); wrap.classList.remove('selected'); }
+      else { selected.set(i, label); wrap.classList.add('selected'); }
+      renderSelected();
+    };
+    grid.appendChild(wrap);
+  }
+}
+
+function renderSelected() {
+  const el = document.getElementById('selected-list');
+  el.innerHTML = '<b>Selected:</b> ';
+  for (const [idx, lbl] of selected) {
+    const chip = document.createElement('span');
+    chip.className = 'sel-chip';
+    chip.textContent = `${lbl}: ${idx}`;
+    chip.title = 'Click to remove';
+    chip.onclick = () => { selected.delete(idx); renderSelected(); render(); };
+    el.appendChild(chip);
+  }
+}
+
+function copySelected() {
+  const lines = Array.from(selected.entries()).map(([i,l]) => `  ${l}: ${i},`).join('\n');
+  const text = `const T = {\n${lines}\n};`;
+  navigator.clipboard.writeText(text);
+  alert('Copied T constants to clipboard!');
+}
+
+const image = new Image();
+image.onload = () => { img = image; render(); };
+image.src = '/assets/stardew-tileset.png';
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.env
+*.log
+.claude/
+assets-repo/
+frontend/analyze_*.js
+*.zip
+
+# Stardew Valley assets — not redistributable, obtain from:
+# https://github.com/Huu-Yuu/StardewValley-Assets
+frontend/public/assets/npc-*.png
+frontend/public/assets/stardew-*.png
+frontend/public/assets/sdv-*.png
+frontend/public/assets/interior-tiles.png
+frontend/public/assets/furniture-tiles.png
+frontend/public/assets/farmer-*.png
+frontend/public/assets/characters.png
+frontend/public/assets/chars_*.png
+frontend/public/assets/tilemap.png
